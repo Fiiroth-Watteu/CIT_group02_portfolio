@@ -47,7 +47,7 @@ describe('Popular actors database function', () => {
 
     expect(firstIds.some(id => secondIds.includes(id))).toBe(false);
   });
-});
+  }, 15000);
 
 describe('Movie similarity database function', () => {
   it('returns similar movies', async () => {

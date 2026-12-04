@@ -4,8 +4,51 @@ import { pool } from '../db.js';
 import { getPopularActors } from '../data/popularActors.js';
 import { getSimilarMovies } from '../data/movieSimilarity.js';
 import { readPageParams, makePage } from '../paging.js';
+import { getTitleById } from '../data/titleDetails.js';
 
 export const titleRouter = Router();
+// Get full details for a title.
+titleRouter.get('/:tconst', async (req, res, next) => {
+  try {
+    const tconst = req.params.tconst;
+    const title = await getTitleById(tconst);
+
+    if (!title) {
+      res.status(404).json({ error: 'No such title' });
+      return;
+    }
+
+    res.json({
+      url: `/api/titles/${title.title_id}`,
+      type: title.type,
+      primary_title: title.primary_title,
+      original_title: title.original_title,
+      is_adult: title.is_adult,
+      start_year: title.start_year === null
+        ? null
+        : Number(title.start_year),
+      end_year: title.end_year === null
+        ? null
+        : Number(title.end_year),
+      runtime: title.runtime === null
+        ? null
+        : Number(title.runtime),
+      plot: title.plot,
+      poster: title.poster,
+      genres: title.genres,
+      avg_rating: title.avg_rating === null
+        ? null
+        : Number(title.avg_rating),
+      votes: title.votes === null
+        ? null
+        : Number(title.votes),
+      similar: `/api/titles/${title.title_id}/similar`,
+      actors: `/api/titles/${title.title_id}/actors`
+    });
+  } catch (error) {
+    next(error);
+  }
+});
 
 // Check whether the parent title exists.
 async function titleExists(tconst: string): Promise<boolean> {
