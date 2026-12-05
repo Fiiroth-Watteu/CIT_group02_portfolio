@@ -3,12 +3,13 @@ import { readPageParams, makePage } from '../paging.js';
 import { searchTitles, getSimilarMovies, titleExists, type SearchMode} from '../data/titles.js';
 import { toTitleSearchItem } from '../mappers/titles.js';
 import { getPopularActors } from '../data/persons.js';
+import { getTitleById } from '../data/titleDetails.js';
 
 export const titlesRouter = Router();
 
 const MODES: SearchMode[] = ['weighted', 'best', 'exact'];
 
-// GET /api/titles?q=…&q=…&mode=weighted|best|exact   200 | 400
+// GET /api/titles?q=â€¦&q=â€¦&mode=weighted|best|exact   200 | 400
 titlesRouter.get('/', async (req, res) => {
   // q may be repeated: ?q=adams&q=mads mikkelsen
   const raw = req.query.q;
@@ -26,6 +27,38 @@ titlesRouter.get('/', async (req, res) => {
   const params = readPageParams(req.query);
   const rows = await searchTitles(mode, keywords, params.limit, params.offset);
   res.json(makePage(rows.map(toTitleSearchItem), params, req.originalUrl));
+});
+
+
+// GET /api/titles/{tconst} - Title Details
+titlesRouter.get('/:tconst', async (req, res, next) => {
+  try {
+    const title = await getTitleById(req.params.tconst);
+
+    if (!title) {
+      return res.status(404).json({ error: 'No such title' });
+    }
+
+    res.json({
+      url: `/api/titles/${title.title_id}`,
+      type: title.type,
+      primary_title: title.primary_title,
+      original_title: title.original_title,
+      is_adult: title.is_adult,
+      start_year: title.start_year === null ? null : Number(title.start_year),
+      end_year: title.end_year === null ? null : Number(title.end_year),
+      runtime: title.runtime,
+      plot: title.plot,
+      poster: title.poster,
+      genres: title.genres,
+      avg_rating: title.avg_rating === null ? null : Number(title.avg_rating),
+      votes: title.votes,
+      similar: `/api/titles/${title.title_id}/similar`,
+      actors: `/api/titles/${title.title_id}/actors`
+    });
+  } catch (error) {
+    next(error);
+  }
 });
 
 // GET /api/titles/{tconst}/similar   200 | 404   similar titles (1-D.9)
