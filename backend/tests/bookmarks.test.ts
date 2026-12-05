@@ -6,6 +6,7 @@ import { pool } from '../src/db.js';
 import { generateSalt, hashPassword } from '../src/auth/crypto.js';
 import { createToken } from '../src/auth/token.js';
 
+
 describe('GET bookmark routes', () => {
   it("returns a user's title and person bookmarks", async () => {
     const username = `bookmark_test_${Date.now()}`;
@@ -315,24 +316,12 @@ describe('DELETE person bookmark route', () => {
 
       const personId = personResult.rows[0].person_id;
 
-      const createResult = await pool.query<{ status: string }>(
-  'SELECT Create_person_bookmark($1, $2) AS status',
+      await pool.query(
+  'SELECT Create_person_bookmark($1, $2)',
   [userId, personId]
 );
 
-console.log('Person bookmark creation:', createResult.rows[0].status);
-
-const bookmarkCheck = await pool.query<{ exists: boolean }>(
-  `SELECT EXISTS (
-     SELECT 1
-     FROM person_bookmark
-     WHERE user_id = $1 AND BTRIM(person_id) = $2
-   ) AS exists`,
-  [userId, personId]
-);
-
-console.log('Person bookmark exists:', bookmarkCheck.rows[0].exists);
-      const firstResponse = await request(app)
+    const firstResponse = await request(app)
         .delete(`/api/users/${userId}/person-bookmarks/${personId}`)
         .set('Authorization', `Bearer ${token}`);
 
